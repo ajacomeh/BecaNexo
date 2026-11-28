@@ -1,6 +1,7 @@
 import Icon from '../components/Icon'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { AUTOR, PORTAFOLIO_URL } from '../enlaces'
 
 function Actions({ user }) {
   return <div className="welcome-actions">
@@ -74,6 +75,9 @@ export default function Welcome() {
         <Actions user={user} />
       </section>
     </main>
-    <footer className="welcome-footer"><Link className="brand" to="/">BecaNexo</Link><p>La postulación y la adjudicación corresponden a las entidades oferentes. BecaNexo facilita la consulta de oportunidades.</p></footer>
+    <footer className="welcome-footer"><Link className="brand" to="/">BecaNexo</Link><div className="welcome-footer-text">
+      <p>La postulación y la adjudicación corresponden a las entidades oferentes. BecaNexo facilita la consulta de oportunidades.</p>
+      <p className="welcome-author">Proyecto de titulación de {AUTOR} · <a href={PORTAFOLIO_URL} target="_blank" rel="noopener noreferrer" aria-label="Ver portafolio (se abre en una pestaña nueva)"><span>Ver portafolio</span><Icon name="external" /></a></p>
+    </div></footer>
   </div>
 }

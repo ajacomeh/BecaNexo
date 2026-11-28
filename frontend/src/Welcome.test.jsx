@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import AuthProvider from './auth/AuthProvider'
 import { authApi, ApiError } from './api/client'
+import { PORTAFOLIO_URL } from './enlaces'
 
 const title = 'Encuentra oportunidades para continuar tus estudios'
 function mount(path = '/') { render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>) }
@@ -21,6 +22,18 @@ it('presenta contenido público y enlaces funcionales sin requerir cuenta', asyn
   expect(screen.getByRole('list').children).toHaveLength(4)
   expect(screen.getByText('La postulación y la adjudicación corresponden a las entidades oferentes. BecaNexo facilita la consulta de oportunidades.')).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+})
+
+it('el pie de la bienvenida enlaza al portafolio del autor en una pestaña nueva', async () => {
+  mount()
+  await screen.findByRole('heading', { name: title })
+  const pie = within(screen.getByRole('contentinfo'))
+  expect(pie.getByText(/Proyecto de titulación de Aarón Josué Jácome Hernández/)).toBeVisible()
+  const enlace = pie.getByRole('link', { name: 'Ver portafolio (se abre en una pestaña nueva)' })
+  expect(PORTAFOLIO_URL).toBe('https://aaron-jacome.vercel.app')
+  expect(enlace).toHaveAttribute('href', 'https://aaron-jacome.vercel.app')
+  expect(enlace).toHaveAttribute('target', '_blank')
+  expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
 })
 
 it.each(['postulante', 'administrador'])('sesión %s reemplaza accesos de cuenta por panel', async (rol) => {

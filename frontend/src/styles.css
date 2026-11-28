@@ -278,6 +278,10 @@
 .welcome-closing .welcome-actions { justify-content: center; }
 .welcome-footer { padding-top: 36px; padding-bottom: 36px; }
 .welcome-footer p { max-width: 650px; font-size: .8rem; color: #53647e; line-height: 1.8; }
+.welcome-footer .welcome-author { margin-top: 4px; }
+.welcome-author a { display: inline-flex; align-items: center; gap: 4px; color: #1d4ed8; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.welcome-author a:hover { color: #17345c; }
+.welcome-author a .ui-icon { width: 14px; height: 14px; }
 @media (max-width: 900px) {
   .welcome-hero { gap: 32px; padding-top: 48px; }
   .welcome-art { padding: 24px; }
