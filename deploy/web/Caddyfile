@@ -1,0 +1,49 @@
+# Proxy de BecaNexo (finales de línea LF).
+# BECANEXO_SITE_ADDRESS: «:80» (por defecto) para la prueba local sobre HTTP; un dominio real (demo.ejemplo.ec)
+# activa HTTPS automático con Let's Encrypt (publicar los puertos 80 y 443 y apuntar el DNS al servidor).
+{
+	admin off
+}
+
+{$BECANEXO_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# Admin de Django: bloqueado por defecto (el panel de BecaNexo es la propia aplicación, bajo /gestion).
+	# DJANGO_ADMIN_HABILITADO=true lo reenvía a la aplicación si hiciera falta.
+	@admin path /admin /admin/*
+	handle @admin {
+		@bloqueado expression `"{$DJANGO_ADMIN_HABILITADO:false}" != "true"`
+		respond @bloqueado 404
+		reverse_proxy app:8000
+	}
+
+	# API. Caddy añade X-Forwarded-For (la IP real del cliente; descarta la que envíe el propio cliente),
+	# X-Forwarded-Proto y X-Forwarded-Host. Django usa DJANGO_NUM_PROXIES=1 para los límites de intentos.
+	handle /api/* {
+		reverse_proxy app:8000
+	}
+
+	# Estáticos de Django (collectstatic), desde el volumen compartido, de solo lectura.
+	handle /static/* {
+		root * /srv
+		file_server
+	}
+
+	# Frontend compilado; las rutas de la aplicación de una sola página vuelven a index.html.
+	handle {
+		root * /srv/frontend
+		@recursos path /assets/*
+		header @recursos Cache-Control "public, max-age=31536000, immutable"
+		@pagina not path /assets/*
+		header @pagina Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,4 @@
+# Dependencias de producción (imagen Docker del demo, deploy/app/Dockerfile).
+# Las mismas versiones fijadas que en desarrollo, más el servidor WSGI. No sustituye a requirements.txt.
+-r requirements.txt
+gunicorn==23.0.0

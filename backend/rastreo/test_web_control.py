@@ -81,7 +81,31 @@ class WebControlTests(TransactionTestCase):
         self.assertEqual(process.returncode, 0, process.stderr.splitlines()[-1:] if process.stderr else '')
         return json.loads(process.stdout)
 
+    @staticmethod
+    def _posix_terminado(pid):
+        # Linux: el trabajador separado puede quedar como hijo de este proceso (en un contenedor sin init, el PID 1
+        # recibe los huérfanos): se recoge con waitpid. Si es de otro, cuenta como terminado al desaparecer o ser zombi.
+        try:
+            if os.waitpid(pid, os.WNOHANG)[0] == pid:
+                return True
+        except ChildProcessError:
+            pass
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        try:
+            return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] == 'Z'
+        except (OSError, IndexError):
+            return False
+
     def _wait_pid(self, pid, timeout_ms=30000):
+        if os.name != 'nt':
+            deadline = time.monotonic() + timeout_ms / 1000
+            while not self._posix_terminado(pid):
+                self.assertLess(time.monotonic(), deadline, 'El proceso trabajador no terminó a tiempo.')
+                time.sleep(.05)
+            return
         handle = ctypes.windll.kernel32.OpenProcess(0x100000, False, pid)
         if not handle:
             return
@@ -91,6 +115,8 @@ class WebControlTests(TransactionTestCase):
             ctypes.windll.kernel32.CloseHandle(handle)
 
     def _pid_alive(self, pid):
+        if os.name != 'nt':
+            return not self._posix_terminado(pid)
         handle = ctypes.windll.kernel32.OpenProcess(0x100000, False, pid)
         if not handle:
             return False

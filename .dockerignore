@@ -1,0 +1,27 @@
+# Contexto de construcción de deploy/app y deploy/web: solo lo necesario, nunca secretos ni datos.
+*
+!backend/
+!frontend/
+!deploy/app/
+!deploy/web/
+
+# Configuración privada y datos locales
+**/.env
+**/.env.*
+**/*.dump
+**/*.dump.gz
+**/*.sql
+**/*.sql.gz
+**/*.backup
+**/*.log
+**/*.jsonl
+
+# Generados y dependencias locales
+**/__pycache__/
+**/*.py[cod]
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+frontend/reference-*.png
