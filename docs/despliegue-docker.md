@@ -2,7 +2,7 @@
 
 Desde la v1.1 (28/11/2026), `deploy/` empaqueta BecaNexo para un **demo temporal** en un VPS Linux x86-64 con AVX2 (referencia: 2 vCPU y 4 GB de RAM). El demo se mantiene hasta pocos días después de la sustentación del 10/12/2026. Todo corre con Docker Compose. El equipo Windows del proyecto no cambia: sigue con su runserver, su Vite y sus tareas programadas.
 
-Las variables y ajustes de producción del paso 12 están en [despliegue en Linux](despliegue-linux.md). La copia filtrada de datos para el servidor (3 cuentas y catálogo) es el paso 14 y no está aquí.
+Las variables y ajustes de producción del paso 12 están en [despliegue en Linux](despliegue-linux.md). Los datos del servidor (catálogo completo y 3 cuentas) se generan y cargan como se explica en [copia filtrada](copia-filtrada-demo.md), con `deploy/restaurar-copia.sh`. El procedimiento paso a paso del día del despliegue está en el [manual del VPS](despliegue-demo-vps.md).
 
 ## Servicios
 
