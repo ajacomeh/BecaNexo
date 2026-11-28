@@ -52,6 +52,11 @@ EMAIL_HOST_PASSWORD = env("GMAIL_APP_PASSWORD", default="")
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend"
                  if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD else
                  "django.core.mail.backends.console.EmailBackend")
+# Servidor del demo sin Gmail: con DJANGO_EMAIL_FILE_PATH los correos se guardan en esa carpeta, en lugar de la
+# salida estándar, para que los enlaces de restablecimiento no queden en los registros. Sin la variable, como siempre.
+if env("DJANGO_EMAIL_FILE_PATH", default=""):
+    EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+    EMAIL_FILE_PATH = env("DJANGO_EMAIL_FILE_PATH")
 DEFAULT_FROM_EMAIL = f"BecaNexo <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "BecaNexo <no-reply@example.invalid>"
 BECANEXO_PUBLIC_BASE_URL = env("BECANEXO_PUBLIC_BASE_URL", default="http://127.0.0.1:5173").rstrip("/")
 

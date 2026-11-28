@@ -201,3 +201,24 @@ class AjustesProduccionTests(SimpleTestCase):
         self.assertEqual(v, {'proxy': ['HTTP_X_FORWARDED_PROTO', 'https'], 'redirect': True, 'hsts': 3600, 'sub': True, 'preload': True,
                              'static': '/srv/becanexo/static', 'proxies': 1, 'web': False, 'cookie': True, 'csrf_cookie': True,
                              'origins': ['https://demo.example.org']})
+
+
+LEER_CORREO = ("import json; from django.conf import settings as s\n"
+               "print(json.dumps({'backend': s.EMAIL_BACKEND.rsplit('.', 2)[-2], 'ruta': getattr(s, 'EMAIL_FILE_PATH', None)}))")
+
+
+class CorreoEnArchivoTests(SimpleTestCase):
+    """DJANGO_EMAIL_FILE_PATH (demo sin Gmail): correos a una carpeta y no a los registros. Sin ella, como siempre."""
+
+    def leer(self, **env):
+        base = {k: v for k, v in os.environ.items() if k not in ('DJANGO_EMAIL_FILE_PATH', 'GMAIL_SMTP_USER', 'GMAIL_APP_PASSWORD')}
+        # Valores vacíos explícitos: read_env no los sustituye por los del .env local.
+        with patch.dict(os.environ, {**base, 'GMAIL_SMTP_USER': '', 'GMAIL_APP_PASSWORD': ''}, clear=True):
+            return json.loads(ejecutar(LEER_CORREO, env, 'config.settings'))
+
+    def test_sin_variable_el_backend_de_siempre(self):
+        self.assertEqual(self.leer(), {'backend': 'console', 'ruta': None})
+        self.assertEqual(self.leer(GMAIL_SMTP_USER='demo@example.com', GMAIL_APP_PASSWORD='solo-prueba'), {'backend': 'smtp', 'ruta': None})
+
+    def test_con_variable_los_correos_van_a_la_carpeta(self):
+        self.assertEqual(self.leer(DJANGO_EMAIL_FILE_PATH='/tmp/becanexo-correo'), {'backend': 'filebased', 'ruta': '/tmp/becanexo-correo'})

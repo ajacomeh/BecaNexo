@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+!deploy/.env.demo.example
+# Demo con Docker: el archivo real de variables y cualquier volcado de base de datos nunca se versionan.
+deploy/.env
+deploy/**/*.dump
+deploy/**/*.sql
 
 # Credenciales y claves privadas locales
 .aws/

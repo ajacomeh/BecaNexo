@@ -1,0 +1,75 @@
+# Demo de BecaNexo en un VPS Linux: proxy (Caddy) + aplicación (Django/gunicorn con el modelo local) + PostgreSQL 16.
+# Uso (desde la raíz del repositorio):  docker compose -f deploy/docker-compose.yml up -d --build
+# Variables: deploy/.env (copiar de deploy/.env.demo.example; nunca versionarlo). Guía: docs/despliegue-docker.md
+name: becanexo-demo
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-becanexo_db}
+      POSTGRES_USER: ${DB_USER:-becanexo_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en deploy/.env}
+    volumes:
+      - db_datos:/var/lib/postgresql/data
+    # Sin puertos publicados: solo la aplicación llega a la base, por la red interna.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/app/Dockerfile
+    image: becanexo-app:demo
+    restart: unless-stopped
+    # Un init mínimo como PID 1: reenvía señales a gunicorn y recoge procesos huérfanos.
+    init: true
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - modelo:/app/.local-models/miniLM-multilingual
+      - estaticos:/data/static
+    # Sano cuando gunicorn ya escucha (tras descargar el modelo la primera vez, migrar y recopilar estáticos).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 600s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web/Dockerfile
+    image: becanexo-web:demo
+    restart: unless-stopped
+    environment:
+      BECANEXO_SITE_ADDRESS: ${BECANEXO_SITE_ADDRESS:-:80}
+      DJANGO_ADMIN_HABILITADO: ${DJANGO_ADMIN_HABILITADO:-false}
+    depends_on:
+      app:
+        condition: service_healthy
+    # Único servicio con puertos publicados. Prueba local: 127.0.0.1:8080 (y 8443). Servidor real: 80 y 443.
+    ports:
+      - "${WEB_PUERTO_HTTP:-127.0.0.1:8080}:80"
+      - "${WEB_PUERTO_HTTPS:-127.0.0.1:8443}:443"
+    volumes:
+      - estaticos:/srv/static:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+
+volumes:
+  db_datos:
+  modelo:
+  estaticos:
+  caddy_datos:
+  caddy_config:

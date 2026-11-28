@@ -2,7 +2,7 @@
 
 Desde la v1.1 (27/11/2026), BecaNexo puede arrancar en un servidor Linux. **En Windows y en local nada cambia:** cada ajuste nuevo se controla con una variable de entorno cuyo valor por defecto deja el comportamiento de siempre. El `.env` de desarrollo, el runserver y las tareas programadas (`BecaNexo-Rastreo-SIAU` y `BecaNexo-Notificaciones-Gmail`) siguen igual.
 
-El empaquetado (Docker, servidor WSGI y servicio de estáticos) queda para un paso posterior. Las cifras de memoria y el tamaño de servidor recomendado están en `D:\Documentacion_BecaNexo\medicion_despliegue_20261127.md`.
+El empaquetado con Docker (Caddy, gunicorn y PostgreSQL 16) está en [despliegue con Docker](despliegue-docker.md). Las cifras de memoria y el tamaño de servidor recomendado están en `D:\Documentacion_BecaNexo\medicion_despliegue_20261127.md`.
 
 ## Qué se cambió y por qué
 
@@ -30,6 +30,7 @@ Solo nombres y significado; nunca se versionan valores reales.
 | `DJANGO_STATIC_ROOT` | sin definir | Carpeta de destino de `collectstatic` (estáticos del admin de Django). |
 | `DJANGO_NUM_PROXIES` | sin definir | Número de proxies de confianza delante de Django, para los límites de intentos. |
 | `RASTREO_WEB_LANZAMIENTO_HABILITADO` | `True` | `False` desactiva «Iniciar rastreo» desde el panel (demo en la nube). |
+| `DJANGO_EMAIL_FILE_PATH` | sin definir | Paso 13. Carpeta donde se guardan los correos en lugar de enviarlos o escribirlos en la salida estándar (demo sin Gmail): los enlaces de restablecimiento no quedan en los registros. Tiene prioridad sobre `GMAIL_*`. |
 
 **Ya existentes, necesarias en producción:**
 
@@ -52,4 +53,4 @@ Con `DJANGO_DEBUG=False` y las variables de cookies, HSTS y redirección activad
 - **`DJANGO_NUM_PROXIES`:** debe coincidir con los proxies reales. Si es mayor, el cliente podría elegir su IP con `X-Forwarded-For`.
 - **Rastreo y avisos en Linux:** el lanzamiento desde la web funciona, pero el rastreo y las tareas programadas siguen pensados para el equipo Windows del proyecto. En el demo conviene `RASTREO_WEB_LANZAMIENTO_HABILITADO=False` y `AVISOS_CORREO_HABILITADOS=False`.
 - **Modelo:** está cuantizado para x86-64 con AVX2. Un servidor ARM no es el destino previsto.
-- **Pendiente para el paso siguiente:** el servidor WSGI y el servicio de estáticos (no hay dependencias nuevas en `requirements.txt`).
+- **Servidor WSGI y estáticos:** resueltos en el paso 13 con gunicorn (`backend/requirements-prod.txt`; `requirements.txt` no cambia) y Caddy. Ver [despliegue con Docker](despliegue-docker.md).

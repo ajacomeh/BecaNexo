@@ -1,5 +1,6 @@
 """Afinidad temática local; nunca modifica la elegibilidad ni guarda datos personales."""
 
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -10,8 +11,18 @@ class ModeloNoDisponible(Exception):
     pass
 
 
-@lru_cache(maxsize=1)
+# Con gunicorn en hilos, lru_cache no impide que dos hilos carguen el modelo a la vez en la primera petición
+# (dos copias en memoria). El candado garantiza una sola carga; la sesión ONNX y el tokenizer se comparten.
+_CANDADO_MODELO = threading.Lock()
+
+
 def _modelo():
+    with _CANDADO_MODELO:
+        return _cargar_modelo()
+
+
+@lru_cache(maxsize=1)
+def _cargar_modelo():
     try:
         import onnxruntime as ort
         from tokenizers import Tokenizer
@@ -31,6 +42,9 @@ def _modelo():
         raise
     except Exception as exc:
         raise ModeloNoDisponible("No se pudo cargar el modelo semántico local.") from exc
+
+
+_modelo.cache_clear = _cargar_modelo.cache_clear
 
 
 def vector(texto):
