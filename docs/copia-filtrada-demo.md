@@ -27,17 +27,17 @@ Desde la v1.1 (28/11/2026), `deploy/copia-filtrada/crear_copia_demo.py` genera, 
    - `demo_<fecha UTC>.json`, con conteos y huellas, sin contraseñas.
 7. **Destruye** el contenedor y el volcado intermedio de la base real, también si algo falla.
 
-Se conservan sin cambios las convocatorias, instituciones, requisitos, catálogos, borradores del rastreo y los 55 vectores, de los que depende «Becas similares».
+Se conservan sin cambios las convocatorias, instituciones, requisitos, catálogos, borradores del rastreo y los vectores, de los que depende «Becas similares». La copia de ensayo del 29/11/2026 tenía 62 vectores y 75 convocatorias (61 publicadas y 5 borradores). Esas cifras cambian con el catálogo.
 
 ## Uso
 
 Con Docker Desktop en marcha, desde la raíz del repositorio en Windows:
 
 ```powershell
-.\.venv\Scripts\python.exe deploy\copia-filtrada\crear_copia_demo.py --postulante <correo del postulante> --admin <correo del administrador principal>
+.\.venv\Scripts\python.exe deploy\copia-filtrada\crear_copia_demo.py --postulante <correo del postulante> --admin <correo del administrador principal> --tercera-cuenta demo-catalogo-administrador@example.com
 ```
 
-Los correos se pasan como argumentos porque el repositorio es público y no deben quedar en el código.
+Los correos se pasan como argumentos porque el repositorio es público y no deben quedar en el código. Conviene indicar siempre `--tercera-cuenta`: sin ella, el script solo elige el administrador adicional si hay exactamente uno más.
 
 Al terminar, detén Docker Desktop (`docker desktop stop`). En este equipo, si Docker inicia contenedores ajenos con `restart=always` (`postgres_db`, `flask_crud` y `mysql_crud`), conviene detenerlos con `docker stop`, sin borrarlos, para dejar memoria.
 
@@ -68,7 +68,18 @@ El script:
 
 Sirve igual para la primera carga y para el «refresco final de datos». **Tras cada restauración, las cuentas vuelven a tener las contraseñas de la base local:** hay que cambiarlas otra vez en el servidor (ver el manual).
 
+## Copia de ensayo del 29/11/2026 (`demo_20261129T022445Z`)
+
+Cifras del catálogo de ese momento; cambian con cada copia.
+
+- **Cuentas:** 3 conservadas (1 postulante y 2 administradores, con `--tercera-cuenta`) y 11 eliminadas. Escaneo: 18 términos buscados, 0 coincidencias. Ninguna clave foránea colgante.
+- **Datos:** 75 convocatorias (70 validadas, 61 en el catálogo público y 5 borradores), 62 vectores, 0 sesiones y 0 entregas de correo.
+- **Restauración en la pila local:** SHA-256 verificado, `migrate --check` correcto, prueba de humo «todo correcto» e inicio de sesión de las 3 cuentas a través del proxy. Memoria con el modelo cargado: unos 555 MiB en total, de los que 493 MiB son de la aplicación.
+- **Base real:** idéntica antes y después.
+
 ## Ensayo del 28/11/2026 (Docker Desktop, Windows 11)
+
+Cifras de ese día, que se conservan como registro.
 
 - **Cuentas:** se conservaron 3 (1 postulante y 2 administradores) y se eliminaron 11, con sus dependientes:
 

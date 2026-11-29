@@ -95,7 +95,7 @@ Comprueba lo siguiente:
 - que `/admin/` y `/admin/login/` responden 404;
 - el límite de intentos de inicio de sesión: 400 y después 429, y que una IP falsificada en `X-Forwarded-For` no lo evade.
 
-Usa un correo inexistente (`example.invalid`). **Deja la IP que la ejecuta sin poder iniciar sesión durante aproximadamente un minuto.**
+Usa un correo inexistente (`example.invalid`). **Deja la IP que la ejecuta sin poder iniciar sesión un rato: espera 2 minutos sin reintentar; cada intento fallido alarga el bloqueo.**
 
 ## Validación local del 28/11/2026 (Docker Desktop, Windows 11)
 
