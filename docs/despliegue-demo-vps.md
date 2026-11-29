@@ -20,6 +20,17 @@ Convenciones:
 
 ## 1. Qué preparar antes
 
+### Qué tener listo antes de empezar
+
+- [ ] **Llave SSH pública** `becanexo_demo.pub`, creada con el punto 2 de esta sección. La privada (`becanexo_demo`) **nunca sale de la laptop**.
+- [ ] **Nombre del sitio:** `<IP-con-guiones>.sslip.io` o un subdominio propio (punto 3).
+- [ ] **Tres contraseñas nuevas**, distintas de las locales, para el postulante, el administrador principal y el administrador adicional, guardadas en tu gestor de contraseñas. Se teclean en la sección 9.
+- [ ] **Una contraseña para el usuario `becanexo` del servidor**, que se pide para usar `sudo`. Se teclea en la sección 3.
+- [ ] **Opcional:** una contraseña de aplicación de Gmail nueva, solo para el demo (sección 6).
+- [ ] **Regla:** nunca pegues secretos (contraseñas, claves, tokens) en un chat ni en Claude Code. Se escriben solo en el servidor, cuando se piden, o en tu gestor de contraseñas.
+
+### Detalle
+
 1. **Cuenta en el proveedor de VPS.** La tarjeta se registra y se paga **directamente en la web del proveedor**. Sus datos nunca se pegan en un chat, un correo ni un archivo.
 2. **Par de claves SSH, creado por ti.** Se crea una sola vez:
 
@@ -60,6 +71,19 @@ grep -o -m1 avx2 /proc/cpuinfo || echo "SIN AVX2: este servidor no sirve; elige 
 nproc; free -h; df -h /
 ```
 
+### Notas para Vultr
+
+- **Imagen:** Ubuntu 24.04 LTS x64 **normal**, sin Docker preinstalado ni otras aplicaciones del marketplace. Así la sección 4 se sigue tal cual.
+- **Cortafuegos del panel:** abre los puertos **22, 80 y 443** en el grupo de cortafuegos de Vultr, además de `ufw` (sección 3).
+- **AVX2:** compruébalo en cuanto entres al servidor:
+
+  **[SERVIDOR]**
+  ```sh
+  grep -c avx2 /proc/cpuinfo
+  ```
+  Si da `0`, ese servidor no sirve para el modelo: **destrúyelo** y prueba con otro plan o tipo de CPU.
+- **Facturación por horas:** apagar el servidor no detiene el cobro. Al terminar, **destrúyelo** y borra también los snapshots, backups, volúmenes e IP reservadas (sección 12).
+
 ## 3. Primer arranque seguro
 
 **[LAPTOP]** Primera conexión, como `root`, con la clave cargada en el panel:
@@ -96,13 +120,21 @@ Si el proveedor tiene además un cortafuegos en su panel, abre ahí también 22,
 
 ## 4. Instalar Docker y Compose
 
-**[SERVIDOR]** Repositorio oficial de Docker para Ubuntu:
+**[SERVIDOR]** Repositorio oficial de Docker para Ubuntu. La documentación oficial (https://docs.docker.com/engine/install/ubuntu/, revisada el 28/11/2026) usa el archivo `docker.sources`, en formato deb822, en lugar de `docker.list`:
 ```sh
+sudo apt update
 sudo apt install -y ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker becanexo
@@ -178,6 +210,11 @@ GUNICORN_THREADS=4
 
 Si prefieres no configurar Gmail, deja `GMAIL_*` vacías y `DJANGO_EMAIL_FILE_PATH=/data/correo`. Así la recuperación de contraseña no envía nada.
 
+> **Nota sobre Gmail.**
+> - **Sin correo en el servidor:** deja vacías las variables `GMAIL_*`. Es lo más sencillo: los avisos por correo se demuestran en la laptop.
+> - **Con correo:** usa una contraseña de aplicación **nueva y solo para el demo**, y revócala cuando destruyas el servidor (sección 12).
+> - **Dónde se escribe:** directamente en el servidor, en `nano`. **Nunca** en un chat ni en Claude Code.
+
 ## 7. Levantar la pila y esperar el primer arranque
 
 **[SERVIDOR]**
@@ -205,9 +242,16 @@ docker compose -f deploy/docker-compose.yml logs web | grep -i -E "certificate o
 
 **[LAPTOP]** PowerShell, desde `D:\Proyectos\BecaNexo`. Primero se genera la copia filtrada, con Docker Desktop iniciado:
 ```powershell
-.\.venv\Scripts\python.exe deploy\copia-filtrada\crear_copia_demo.py --postulante <correo del postulante> --admin <correo del administrador principal>
+.\.venv\Scripts\python.exe deploy\copia-filtrada\crear_copia_demo.py --postulante <correo del postulante> --admin <correo del administrador principal> --tercera-cuenta demo-catalogo-administrador@example.com
 docker desktop stop
 ```
+
+Pon **siempre** las tres cuentas:
+- `--postulante`: la cuenta postulante del demo.
+- `--admin`: el administrador principal.
+- `--tercera-cuenta`: el administrador adicional de catálogo de demostración (`demo-catalogo-administrador@example.com`, id 8). Sin este argumento, el script solo elige la tercera cuenta por sí mismo si hay exactamente un administrador más; si no, se detiene.
+
+Los correos reales del postulante y del administrador principal no se escriben aquí porque el repositorio es público: se teclean al ejecutar el comando.
 
 Al final el script muestra la ruta del volcado, por ejemplo `D:\Respaldos_BecaNexo\demo\demo_<fecha>.dump`, y su SHA-256. Luego se copian el volcado y su `.sha256` al servidor:
 ```powershell
@@ -245,7 +289,7 @@ docker compose -f deploy/docker-compose.yml exec app python manage.py changepass
 sh deploy/prueba-de-humo.sh https://<DOMINIO>
 ```
 
-Debe terminar con `Resultado: todo correcto`. Deja tu IP sin poder iniciar sesión durante aproximadamente un minuto, por la prueba del límite de intentos.
+Debe terminar con `Resultado: todo correcto`. La prueba del límite de intentos deja tu IP sin poder iniciar sesión un rato: **espera 2 minutos sin reintentar; cada intento fallido alarga el bloqueo.**
 
 Después, revisión manual en el navegador, en `https://<DOMINIO>`:
 1. El candado HTTPS es válido.
@@ -254,6 +298,20 @@ Después, revisión manual en el navegador, en `https://<DOMINIO>`:
 4. Abre una beca y revisa la comparación con tu perfil y «Becas similares».
 5. En el inicio de sesión, «¿Olvidaste tu contraseña?», pide el correo para el postulante: debe llegar con un enlace `https://<DOMINIO>/restablecer-contrasena#...` y funcionar. Si lo usas, la contraseña cambia: anótala.
 6. Como administrador, entra en la gestión de convocatorias y en la de rastreo (`/gestion/rastreo`). «Iniciar rastreo» debe aparecer desactivado.
+
+> **Limitación conocida.** En el demo no se abren los documentos de origen del rastreo: los 149 registros de páginas y PDF de SIAU de la copia de ensayo. El volcado solo lleva sus datos, no los archivos, que viven en el almacén documental de la laptop. Las fichas de las convocatorias se ven completas.
+
+### Datos de ejemplo en el perfil del postulante (último paso)
+
+Hazlo **al final**, después de la restauración definitiva y de las comprobaciones anteriores:
+
+1. Inicia sesión en `https://<DOMINIO>` como el postulante (`<correo del postulante>`).
+2. Abre el perfil, sección «Datos personales y residencia».
+3. Cambia la **Fecha de nacimiento** por otra del **mismo rango de edad**, para que las reglas de edad den el mismo resultado.
+4. Cambia la **Ciudad de residencia** por una de ejemplo.
+5. Pulsa «Guardar datos personales».
+
+**Cada restauración posterior (sección 11) devuelve los datos originales:** repite este paso después de cada una.
 
 ## 11. Operación del 1 al 10 de diciembre
 
@@ -273,7 +331,7 @@ Tras un reinicio del servidor, la pila vuelve sola (`restart: unless-stopped`).
 **Refresco final de datos**, antes del 10/12:
 1. **[LAPTOP]** Repite la copia filtrada (sección 8) y el `scp`.
 2. **[SERVIDOR]** Verifica el SHA-256 y ejecuta `restaurar-copia.sh`. La pila sigue en marcha y solo la aplicación se detiene unos segundos.
-3. **[SERVIDOR]** Repite la sección 9 (contraseñas) y la sección 10 (comprobación).
+3. **[SERVIDOR]** Repite la sección 9 (contraseñas) y la sección 10 (comprobación), incluidos los datos de ejemplo del perfil del postulante, al final.
 
 Las sesiones abiertas se cierran con cada restauración.
 
