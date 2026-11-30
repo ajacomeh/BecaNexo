@@ -561,6 +561,14 @@ form { display: flex; flex-direction: column; gap: 26px; }
 .secondary-link { display: inline-flex; margin-top: 26px; min-height: 44px; padding: 12px 18px; min-width: 220px; background: white; color: #1d4ed8; border: 1px solid #d7dfed; border-radius: 8px; font-weight: 650; font-size: .9rem; text-decoration: none; }
 .secondary-link:hover { background: #edf3ff; }
 .auth-footer { margin-top: auto; padding-top: 68px; color: #53647e; font-size: .8rem; }
+/* Mostrar u ocultar la contraseña: botón dentro del campo; se oculta el botón propio de Edge para no duplicarlo. */
+.password-input { position: relative; }
+.password-input input { padding-right: 52px; }
+.password-input input::-ms-reveal, .password-input input::-ms-clear { display: none; }
+.password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 6px; background: transparent; color: #53647e; cursor: pointer; }
+.password-toggle .ui-icon { margin: 0; }
+.password-toggle:hover:not(:disabled) { background: #edf3ff; color: #1d4ed8; }
+.password-toggle:disabled { opacity: .5; cursor: not-allowed; }
 .message { margin: 20px 0; padding: 14px 16px; border-radius: 8px; line-height: 1.55; font-size: .9rem; overflow-wrap: anywhere; }
 .message-error { color: #8b241b; background: #fff0ec; border: 1px solid #edb8ac; }
 .message-success { color: #145c4d; background: #e9f6f0; border: 1px solid #abd6c4; }
