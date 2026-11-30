@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
@@ -74,4 +74,17 @@ it('restablecimiento: los dos campos de contraseña nueva se pueden mostrar y oc
   expect(nueva).toHaveAttribute('aria-pressed', 'true')
   expect(confirmar).toHaveAttribute('aria-pressed', 'false')
   expect(input('Confirmar contraseña')).toHaveAttribute('type', 'password')
+})
+
+it('el panel muestra las tres líneas de BecaNexo y los enlaces secundarios van agrupados', async () => {
+  mount('/login')
+  await screen.findByRole('heading', { name: 'Inicia sesión' })
+  const panel = within(screen.getByRole('complementary', { name: 'BecaNexo' }))
+  for (const texto of ['Convocatorias revisadas contra las bases oficiales', 'Recomendaciones según tu perfil', 'Avisos de nuevas oportunidades']) {
+    expect(panel.getByText(texto)).toBeInTheDocument()
+  }
+  const olvido = screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })
+  const crear = screen.getByRole('link', { name: 'Crear una cuenta' })
+  expect(olvido.parentElement).toBe(crear.parentElement)
+  expect(olvido.parentElement).toHaveClass('auth-links')
 })

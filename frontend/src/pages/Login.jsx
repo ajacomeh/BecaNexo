@@ -2,7 +2,7 @@ import Icon from '../components/Icon'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import AuthLayout from '../components/AuthLayout'
+import AuthLayout, { AuthLinks } from '../components/AuthLayout'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import Message from '../components/Message'
@@ -56,7 +56,9 @@ export default function Login() {
       <Field label="Contraseña" name="password" type="password" autoComplete="current-password" required error={fields.password} disabled={busy} />
       <Button icon="login" type="submit" busy={busy}>{busy ? 'Iniciando sesión…' : 'Iniciar sesión'}</Button>
     </form>
-    <Link className="secondary-link" to="/recuperar-contrasena"><Icon name="mail" /><span>¿Olvidaste tu contraseña?</span></Link>
-    <Link className="secondary-link" to="/registro"><Icon name="register" /><span>Crear una cuenta</span></Link>
+    <AuthLinks>
+      <Link className="secondary-link" to="/recuperar-contrasena"><Icon name="mail" /><span>¿Olvidaste tu contraseña?</span></Link>
+      <Link className="secondary-link" to="/registro"><Icon name="register" /><span>Crear una cuenta</span></Link>
+    </AuthLinks>
   </AuthLayout>
 }

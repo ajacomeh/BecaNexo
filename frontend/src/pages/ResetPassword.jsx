@@ -2,7 +2,7 @@ import Icon from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/client'
-import AuthLayout from '../components/AuthLayout'
+import AuthLayout, { AuthLinks } from '../components/AuthLayout'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import Message from '../components/Message'
@@ -63,7 +63,7 @@ export default function ResetPassword() {
     <h1>Enlace no válido</h1>
     <Message>El enlace no es válido o ya venció. Solicita uno nuevo.</Message>
     <div><Link className="button" to="/recuperar-contrasena"><Icon name="mail" /><span>Solicitar un enlace nuevo</span></Link></div>
-    <Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link>
+    <AuthLinks><Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link></AuthLinks>
   </AuthLayout>
 
   return <AuthLayout>
@@ -76,6 +76,6 @@ export default function ResetPassword() {
       <Field label="Confirmar contraseña" name="password_confirm" type="password" autoComplete="new-password" required error={fields.password_confirm} disabled={busy} />
       <Button icon="success" type="submit" busy={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</Button>
     </form>
-    <Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link>
+    <AuthLinks><Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link></AuthLinks>
   </AuthLayout>
 }
