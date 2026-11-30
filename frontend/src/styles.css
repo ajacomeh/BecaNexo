@@ -466,13 +466,19 @@
 @media (min-width: 951px) {
   .profile-sidebar { position: sticky; top: 0; height: 100dvh; align-self: start; }
   .profile-sidebar > .brand, .profile-sidebar > .sidebar-tag, .sidebar-account { flex-shrink: 0; }
-  .profile-sidebar nav { min-height: 0; overflow-y: auto; padding: 6px; margin-inline: -6px; }
-  .sidebar-account { max-height: 45dvh; overflow-y: auto; padding-bottom: 6px; }
+  /* Solo en ventanas muy bajas la lista se desplaza, con una barra fina del color de la barra lateral. */
+  .profile-sidebar nav { min-height: 0; overflow-y: auto; padding: 6px; margin-inline: -6px; scrollbar-width: thin; scrollbar-color: #3d5f8a transparent; }
+  .sidebar-account { max-height: 45dvh; overflow-y: auto; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: #3d5f8a transparent; }
 }
-@media (min-width: 951px) and (max-height: 600px) {
+/* Modo compacto. El diseño completo necesita unos 705 px de alto. Con el umbral en 600 px, entre 600 y 700 px (p. ej.,
+   Edge al 90 % con el escalado de Windows al 150 %) la lista se encogía y mostraba una barra innecesaria. */
+@media (min-width: 951px) and (max-height: 720px) {
   .profile-sidebar { padding-block: 12px; }
   .profile-sidebar nav { margin-top: 8px; gap: 4px; }
   .sidebar-account { padding-top: 8px; gap: 8px; }
+}
+@media (min-width: 951px) and (max-height: 600px) {
+  .profile-sidebar nav a { padding-block: 10px; }
 }
 .profile-body { min-width: 0; display: flex; flex-direction: column; }
 .profile-topbar { display: flex; justify-content: space-between; gap: 20px; padding: 24px 36px; background: #fff; color: #53647e; font-size: .9rem; }
