@@ -2,7 +2,7 @@ import Icon from '../components/Icon'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { authApi } from '../api/client'
-import AuthLayout from '../components/AuthLayout'
+import AuthLayout, { AuthLinks } from '../components/AuthLayout'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import Message from '../components/Message'
@@ -51,6 +51,6 @@ export default function ForgotPassword() {
         <Field label="Correo electrónico" name="email" type="email" autoComplete="username" placeholder="tu@correo.com" required maxLength={254} error={fieldError} disabled={busy} />
         <Button icon="mail" type="submit" busy={busy}>{busy ? 'Enviando…' : 'Enviar enlace'}</Button>
       </form>}
-    <Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link>
+    <AuthLinks><Link className="secondary-link" to="/login"><Icon name="login" /><span>Volver a iniciar sesión</span></Link></AuthLinks>
   </AuthLayout>
 }

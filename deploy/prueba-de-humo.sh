@@ -3,7 +3,8 @@
 #   sh deploy/prueba-de-humo.sh                         -> http://127.0.0.1:8080
 #   sh deploy/prueba-de-humo.sh https://demo.ejemplo.ec
 # Solo lee datos públicos y hace intentos de inicio de sesión FALLIDOS con un correo inexistente (example.invalid)
-# hasta recibir 429: deja la IP desde la que se ejecuta bloqueada para iniciar sesión durante ~1 minuto.
+# hasta recibir 429: deja la IP desde la que se ejecuta bloqueada para iniciar sesión durante ~2 minutos (cada intento
+# fallido alarga el bloqueo: hay que esperar sin reintentar).
 # Variables opcionales: HUMO_INTENTOS_LOGIN (por defecto 15; debe superar AUTH_LOGIN_RATE, 10/minute por defecto).
 set -u
 

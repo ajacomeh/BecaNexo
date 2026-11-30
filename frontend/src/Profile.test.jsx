@@ -58,6 +58,10 @@ it.each([
   ['/preferencias#disponibilidad', 'Disponibilidad declarada'],
 ])('enfoca el apartado solicitado al abrir %s', async (path, title) => {
   mount(path)
+  // Tres fases observables, cada una con su propia espera: la sesión restaurada (título de la página), los datos del
+  // perfil cargados (aparece el apartado) y el foco, que la página pone en un efecto cuando ya tiene los datos.
+  const page = path.startsWith('/preferencias') ? 'Idiomas, preferencias y disponibilidad' : 'Mi perfil académico'
+  await screen.findByRole('heading', { level: 1, name: page })
   const heading = await screen.findByRole('heading', { name: title })
   await waitFor(() => expect(heading).toHaveFocus())
 })
