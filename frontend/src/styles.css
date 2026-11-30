@@ -511,16 +511,36 @@
 .confirm-dialog p { margin: 18px 0 24px; line-height: 1.6; }
 .message-info { background: #edf3ff; color: #17345c; border: 1px solid #cad8ef; }
 .message-info a { text-decoration: underline; }
+/* Navegación en móvil y tableta (paso 29): barra superior de una fila con «Menú»; la barra lateral pasa a ser un panel
+   desplegable con una columna de enlaces, la tarjeta del usuario y «Cerrar sesión». En escritorio no se muestra. */
+.mobile-topbar, .mobile-menu-backdrop { display: none; }
 @media (max-width: 950px) {
   .profile-layout { grid-template-columns: 1fr; }
-  .profile-sidebar { padding: 20px; }
-  .profile-sidebar nav { display: flex; flex-wrap: wrap; margin-top: 16px; gap: 4px; }
-  .sidebar-account { padding: 12px; display: flex; flex-wrap: wrap; align-items: center; }
-  .sidebar-user { flex: 1 1 180px; }
-  .sidebar-account .button { width: auto; margin-left: auto; }
+  .mobile-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 30; height: 64px; padding: 0 16px; background: #17345c; color: #fff; }
+  .mobile-topbar .brand { font-size: 1.45rem; }
+  .mobile-menu-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid #879fbf; border-radius: 8px; background: transparent; color: #fff; font-weight: 650; font-size: .9rem; cursor: pointer; }
+  .mobile-menu-toggle .ui-icon { margin: 0; }
+  .mobile-menu-toggle .notification-nav-count { margin-left: 2px; }
+  .mobile-menu-toggle[aria-expanded="true"] { background: #2d507a; border-color: #c2d3e8; }
+  .mobile-menu-toggle:focus-visible { outline: 3px solid #48c6c3; outline-offset: 2px; }
+  .profile-sidebar { display: none; }
+  .profile-sidebar.is-open { display: flex; position: fixed; top: 64px; left: 0; right: 0; z-index: 40; max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 20px; gap: 8px; box-shadow: 0 16px 32px rgb(15 23 42 / .35); scrollbar-width: thin; scrollbar-color: #3d5f8a transparent; }
+  .profile-sidebar > .brand, .profile-sidebar > .sidebar-tag { display: none; }
+  .profile-sidebar nav { display: grid; margin-top: 0; gap: 4px; }
+  .profile-sidebar nav a { padding: 12px 14px; }
+  .profile-sidebar nav a:focus-visible, .profile-sidebar .button:focus-visible { outline: 3px solid #48c6c3; outline-offset: 2px; }
+  .sidebar-account { margin-top: 8px; padding: 16px 12px 0; display: grid; gap: 12px; }
+  .sidebar-account .button { width: 100%; margin-left: 0; }
+  .mobile-menu-backdrop { display: block; position: fixed; inset: 64px 0 0; z-index: 35; background: rgb(15 23 42 / .45); }
   .profile-main { padding: 32px 20px; }
   .profile-topbar { padding: 18px 24px; }
 }
+/* En tableta, el panel es una columna alineada a la derecha, bajo el botón «Menú». */
+@media (min-width: 600px) and (max-width: 950px) {
+  .profile-sidebar.is-open { left: auto; width: min(380px, 100%); border-bottom-left-radius: 12px; }
+}
+/* Con el menú abierto, el fondo no se desplaza. */
+body.menu-movil-abierto { overflow: hidden; }
 @media (max-width: 600px) {
   .page-heading > .heading-actions { align-self: flex-start; }
   .public-topbar nav { flex-wrap: wrap; }
