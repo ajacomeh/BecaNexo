@@ -75,7 +75,11 @@
   .catalog-chips ul { flex-wrap: nowrap; min-width: 0; overflow-x: auto; padding-bottom: 2px; }
   .catalog-chips li { flex: none; white-space: nowrap; }
   .catalog-clear-all { flex: none; }
-  .public-catalog .catalog-toolbar .catalog-modes { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  /* Estados de vigencia: tres botones cortos en una fila y «Todas las publicadas» debajo, a todo el ancho; misma altura
+     y sin partir el texto en dos líneas (paso 30b). */
+  .public-catalog .catalog-toolbar .catalog-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .public-catalog .catalog-toolbar .catalog-modes .button { align-self: stretch; white-space: nowrap; padding-inline: 8px; }
+  .public-catalog .catalog-toolbar .catalog-modes .button:last-child { grid-column: 1 / -1; }
   .catalog-segmented { display: flex; }
   .catalog-segmented label { flex: 1; justify-content: center; }
   .catalog-toolbar-end { width: 100%; justify-content: space-between; }
