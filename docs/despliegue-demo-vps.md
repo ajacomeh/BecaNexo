@@ -45,6 +45,11 @@ Convenciones:
    - **Dominio o subdominio propio:** creas un registro DNS de tipo **A** que apunte a `<IP>`.
    - **Sin comprar dominio: `sslip.io`.** El nombre `<IP-con-guiones>.sslip.io` resuelve solo a esa IP; por ejemplo, `203-0-113-10.sslip.io` → `203.0.113.10`. No hay nada que registrar, y Caddy obtiene el certificado HTTPS automáticamente. Es un dominio compartido por muchas personas: si alguna vez se alcanzan los límites de emisión de Let's Encrypt, Caddy reintenta con otro emisor (ZeroSSL). Si aun así falla, usa un subdominio propio.
 
+   > **Cuidado con los subdominios gratuitos (DuckDNS y similares).** Chrome y Google Safe Browsing pueden marcar como **«sitio engañoso»** los subdominios gratuitos de servicios como `duckdns.org`, aunque el sitio sea legítimo. El 30/11/2026, Chrome marcaba `becanexo.duckdns.org`, mientras que el nombre `sslip.io` del mismo servidor figuraba sin contenido no seguro.
+   > - **Antes de presentar**, consulta cada nombre en https://transparencyreport.google.com/safe-browsing/search.
+   > - **Para presentaciones y códigos QR** usa `sslip.io` o un dominio propio, no un subdominio gratuito.
+   > - **Ten un plan B:** otro nombre ya configurado (ver la sección 6, «servir varios nombres a la vez») y la ejecución local en la laptop.
+
    Las variables que dependen del nombre (sección 6) son las mismas en ambos casos:
 
    | Variable | Valor |
@@ -255,6 +260,7 @@ Para cambiarlo con la pila ya arriba:
 3. Cambia las cuatro variables y ejecuta `docker compose -f deploy/docker-compose.yml up -d`, que recrea `app` y `web`.
 4. En `logs web` debe aparecer «certificate obtained successfully» para el nombre nuevo.
 5. Repite la prueba de humo con el dominio nuevo.
+6. Consulta el nombre nuevo en https://transparencyreport.google.com/safe-browsing/search. Chrome marcaba `becanexo.duckdns.org` como «sitio engañoso» (30/11/2026), aunque el sitio era legítimo; los subdominios gratuitos tienen ese riesgo (sección 1, punto 3). Para presentar, usa `sslip.io` o un dominio propio y conserva el otro nombre como respaldo.
 
 Antes de reiniciar puedes validar la lista sin tocar el servicio:
 ```sh

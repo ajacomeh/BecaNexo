@@ -60,6 +60,8 @@ La primera vez, la aplicación descarga el modelo (unos 127,5 MB); las siguiente
 
 Caddy obtiene y renueva el certificado.
 
+**Elección del dominio:** Chrome y Google Safe Browsing pueden marcar como «sitio engañoso» los subdominios gratuitos de servicios como `duckdns.org`. El 30/11/2026 ocurrió con `becanexo.duckdns.org`, mientras que el nombre `sslip.io` del mismo servidor figuraba sin contenido no seguro. Comprueba el nombre en https://transparencyreport.google.com/safe-browsing/search antes de presentar, usa `sslip.io` o un dominio propio para presentaciones y códigos QR, y ten un plan B. Detalle en el [manual del VPS](despliegue-demo-vps.md).
+
 ## Variables (`deploy/.env.demo.example`)
 
 | Grupo | Variables | Prueba local | Servidor |
