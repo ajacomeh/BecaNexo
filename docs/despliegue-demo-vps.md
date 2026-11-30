@@ -26,7 +26,7 @@ Convenciones:
 - [ ] **Nombre del sitio:** `<IP-con-guiones>.sslip.io` o un subdominio propio (punto 3).
 - [ ] **Tres contraseñas nuevas**, distintas de las locales, para el postulante, el administrador principal y el administrador adicional, guardadas en tu gestor de contraseñas. Se teclean en la sección 9.
 - [ ] **Una contraseña para el usuario `becanexo` del servidor**, que se pide para usar `sudo`. Se teclea en la sección 3.
-- [ ] **Opcional:** una contraseña de aplicación de Gmail nueva, solo para el demo (sección 6).
+- [ ] **Opcional, correo en el servidor:** una contraseña de aplicación de Gmail nueva solo para el demo, o la misma que usa la app local. Si es la misma, **no** se revoca al terminar (sección 6).
 - [ ] **Regla:** nunca pegues secretos (contraseñas, claves, tokens) en un chat ni en Claude Code. Se escriben solo en el servidor, cuando se piden, o en tu gestor de contraseñas.
 
 ### Detalle
@@ -100,6 +100,16 @@ usermod -aG sudo becanexo
 rsync --archive --chown=becanexo:becanexo ~/.ssh /home/becanexo
 ```
 
+> **Si `apt update` se queda colgado** en `security.ubuntu.com` (pasó el 30/11/2026: los servidores de Canonical en Londres no respondían desde Vultr, aunque el resto de internet sí), usa para la sección de seguridad el mismo espejo de Vultr que ya usa la sección principal. Antes, guarda una copia:
+> ```sh
+> cp -p /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/ubuntu.sources.bak
+> sed -i 's|^URIs: http://security.ubuntu.com/ubuntu/$|URIs: http://ubuntu.mirror.constant.com/ubuntu/|' /etc/apt/sources.list.d/ubuntu.sources
+> apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+> ```
+> Con el espejo, `apt update` tardó 6 s. Es un espejo oficial de Ubuntu; sus parches de seguridad pueden llegar con unas horas de retraso, lo que es aceptable para un servidor de dos semanas. La copia `.bak` solo hace falta si el servidor fuera a durar más.
+>
+> Puede que `full-upgrade` no tenga nada pendiente: `unattended-upgrades` actualiza el sistema durante el primer arranque. Si instaló un núcleo nuevo (existe `/var/run/reboot-required`), reinicia con `systemctl reboot` y vuelve a entrar antes de seguir.
+
 **[LAPTOP]** En **otra** ventana, comprueba que entras con el usuario nuevo **antes** de cerrar la sesión de root:
 ```powershell
 ssh -i $HOME\.ssh\becanexo_demo becanexo@<IP>
@@ -107,14 +117,22 @@ ssh -i $HOME\.ssh\becanexo_demo becanexo@<IP>
 
 **[SERVIDOR]** (como `becanexo`) Acceso solo por clave, sin root, y cortafuegos con 22, 80 y 443:
 ```sh
-printf 'PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/99-becanexo.conf
-sudo sshd -t && sudo systemctl restart ssh
+printf 'PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/01-becanexo.conf
+sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) '   # deben decir «no»
+sudo sshd -t && sudo systemctl reload ssh
 sudo ufw allow OpenSSH
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw enable
 sudo ufw status
 ```
+
+**Por qué `01-` y no `99-`:** Ubuntu trae `/etc/ssh/sshd_config.d/50-cloud-init.conf` con `PasswordAuthentication yes`. `sshd` usa el **primer** valor que encuentra y lee esos archivos en orden alfabético, así que con un `99-becanexo.conf` el acceso por contraseña seguiría activo sin avisar. Con `01-` se lee antes. `sshd -T` muestra los valores efectivos: compruébalo **antes** de recargar.
+
+Después, desde la laptop y **con la sesión anterior todavía abierta**, comprueba:
+- que `becanexo` entra con su clave;
+- que `ssh root@<IP>` responde «Permission denied (publickey)»;
+- que el servidor no ofrece contraseña: `ssh -o PubkeyAuthentication=no becanexo@<IP>` también responde «Permission denied (publickey)».
 
 Si el proveedor tiene además un cortafuegos en su panel, abre ahí también 22, 80 y 443. Las actualizaciones de seguridad quedan automáticas con `unattended-upgrades`.
 
@@ -192,35 +210,63 @@ DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=False
 DJANGO_SECURE_HSTS_PRELOAD=False
 RASTREO_WEB_LANZAMIENTO_HABILITADO=False
 AVISOS_CORREO_HABILITADOS=False
-GMAIL_SMTP_USER=<cuenta Gmail remitente>
-GMAIL_APP_PASSWORD=<contraseña de aplicación NUEVA, solo para este demo>
-DJANGO_EMAIL_FILE_PATH=
+GMAIL_SMTP_USER=<cuenta Gmail remitente, o vacío>
+GMAIL_APP_PASSWORD=<contraseña de aplicación, o vacío>
+DJANGO_EMAIL_FILE_PATH=<vacío CON Gmail; /data/correo SIN Gmail>
 GUNICORN_WORKERS=1
 GUNICORN_THREADS=4
 ```
 
 `DJANGO_SECRET_KEY` y `DB_PASSWORD` ya quedaron rellenas con los dos `sed`: no las cambies. Si cambias `DB_PASSWORD` **después** del primer arranque, la base no la aceptará (ver la sección 13). Para guardar en `nano`, pulsa Ctrl+O y Enter; para salir, Ctrl+X.
 
-**Contraseña de aplicación de Gmail.** Es nueva y se usa solo para este demo:
-- **Crearla:**
+**Correo en el servidor: tres opciones.**
+
+| Opción | Variables | Al terminar (sección 12) |
+|---|---|---|
+| **Sin correo** (lo más sencillo; los avisos por correo se demuestran en la laptop) | `GMAIL_*` vacías y `DJANGO_EMAIL_FILE_PATH=/data/correo`. La recuperación de contraseña no envía nada. | Nada que revocar. |
+| **Contraseña de aplicación nueva, solo para el demo** | `GMAIL_SMTP_USER`, `GMAIL_APP_PASSWORD` y `DJANGO_EMAIL_FILE_PATH` **vacío** | Revocar «BecaNexo demo VPS». |
+| **La misma cuenta y contraseña de aplicación que la app local** | Igual que la anterior | **NO revocarla**: dejaría sin correo a la app local. Al destruir el servidor desaparece la copia de su `deploy/.env`. |
+
+- **`DJANGO_EMAIL_FILE_PATH` tiene prioridad:** si tiene valor, los correos se guardan en esa carpeta del contenedor aunque Gmail esté configurado. Con Gmail tiene que quedar **vacía**.
+- **Puerto:** la aplicación usa `smtp.gmail.com:587` con STARTTLS. Vultr bloquea la salida por el 25, pero no el 587. Para comprobarlo antes de configurar: `timeout 10 bash -c '</dev/tcp/smtp.gmail.com/587' && echo abierto`.
+- **Crear una contraseña de aplicación nueva:**
   1. Con la cuenta remitente, activa la verificación en dos pasos, si no lo está, en https://myaccount.google.com/security.
   2. Entra en https://myaccount.google.com/apppasswords y crea una con el nombre «BecaNexo demo VPS».
-  3. Google la muestra una sola vez (16 letras): cópiala **directamente** en `GMAIL_APP_PASSWORD` dentro de `nano`, sin espacios. No la pegues en ningún otro sitio.
-- **Revocarla:** en la misma página, elimina «BecaNexo demo VPS». El servidor deja de poder enviar correos al instante, y la contraseña de aplicación local no se ve afectada.
+  3. Google la muestra una sola vez (16 letras): cópiala **directamente** en `GMAIL_APP_PASSWORD` dentro de `nano`, sin espacios.
+- **Dónde se escribe:** directamente en el servidor, en `nano`. **Nunca** en un chat ni en Claude Code.
+- **Si cambias el correo con la pila ya arriba:** basta con `docker compose -f deploy/docker-compose.yml up -d app`, que recrea solo la aplicación. Los datos no cambian.
 
-Si prefieres no configurar Gmail, deja `GMAIL_*` vacías y `DJANGO_EMAIL_FILE_PATH=/data/correo`. Así la recuperación de contraseña no envía nada.
+**HSTS:** `DJANGO_SECURE_HSTS_SECONDS=3600` lo aplica Django, así que la cabecera `Strict-Transport-Security` solo sale en las respuestas de `/api/`. Las páginas del frontend las sirve Caddy y no la llevan. Funciona igual: la redirección de http a https la hace Caddy para todo el sitio. Llevarla a todo el sitio exigiría cambiar el `Caddyfile`.
 
-> **Nota sobre Gmail.**
-> - **Sin correo en el servidor:** deja vacías las variables `GMAIL_*`. Es lo más sencillo: los avisos por correo se demuestran en la laptop.
-> - **Con correo:** usa una contraseña de aplicación **nueva y solo para el demo**, y revócala cuando destruyas el servidor (sección 12).
-> - **Dónde se escribe:** directamente en el servidor, en `nano`. **Nunca** en un chat ni en Claude Code.
+### Usar otro dominio o servir varios nombres a la vez
+
+`BECANEXO_SITE_ADDRESS` admite **varios nombres separados por coma**: Caddy obtiene un certificado para cada uno. Por ejemplo, el 30/11/2026 el demo pasó de `<IP-con-guiones>.sslip.io` a `becanexo.duckdns.org`, un subdominio gratuito de DuckDNS que apunta a la IP del servidor, conservando sslip.io como respaldo:
+
+```ini
+BECANEXO_SITE_ADDRESS=<DOMINIO>, <DOMINIO_DE_RESPALDO>
+DJANGO_ALLOWED_HOSTS=<DOMINIO>,<DOMINIO_DE_RESPALDO>
+DJANGO_CSRF_TRUSTED_ORIGINS=https://<DOMINIO>,https://<DOMINIO_DE_RESPALDO>
+BECANEXO_PUBLIC_BASE_URL=https://<DOMINIO>          # un solo nombre: es el de los enlaces de los correos
+```
+
+Para cambiarlo con la pila ya arriba:
+1. Comprueba que el nombre nuevo resuelve a `<IP>`, por ejemplo con `dig +short @1.1.1.1 <DOMINIO>` y con otro resolvedor.
+2. Guarda una copia del `.env` fuera del repositorio: `mkdir -p ~/respaldo-env && cp -p deploy/.env ~/respaldo-env/`.
+3. Cambia las cuatro variables y ejecuta `docker compose -f deploy/docker-compose.yml up -d`, que recrea `app` y `web`.
+4. En `logs web` debe aparecer «certificate obtained successfully» para el nombre nuevo.
+5. Repite la prueba de humo con el dominio nuevo.
+
+Antes de reiniciar puedes validar la lista sin tocar el servicio:
+```sh
+docker compose -f deploy/docker-compose.yml exec -T -e "BECANEXO_SITE_ADDRESS=<DOMINIO>, <DOMINIO_DE_RESPALDO>" web caddy adapt --config /etc/caddy/Caddyfile
+```
 
 ## 7. Levantar la pila y esperar el primer arranque
 
 **[SERVIDOR]**
 ```sh
 cd ~/BecaNexo
-docker compose -f deploy/docker-compose.yml up -d --build      # construye las imágenes en el servidor (unos minutos)
+docker compose -f deploy/docker-compose.yml up -d --build      # construye las imágenes en el servidor (unos 50 s en 2 vCPU)
 docker compose -f deploy/docker-compose.yml logs -f app        # Ctrl+C para dejar de mirar; la pila sigue
 ```
 
@@ -238,6 +284,12 @@ docker compose -f deploy/docker-compose.yml ps                       # app y db 
 docker compose -f deploy/docker-compose.yml logs web | grep -i -E "certificate obtained|error"
 ```
 
+Medido el 30/11/2026 en Vultr (2 vCPU, 4 GB):
+- La construcción y el primer arranque tardaron **alrededor de 1 minuto**, incluida la descarga del modelo.
+- El pico de memoria fue de unos 960 MiB y el swap no se usó. La imagen de Ubuntu de Vultr ya trae unos 8 GB de swap.
+- El certificado de Let's Encrypt se emitió al primer intento.
+- Con el modelo cargado, la aplicación ronda los 500 MiB y el servidor queda con unos 2,7 GiB disponibles.
+
 ## 8. Copiar los datos y restaurarlos
 
 **[LAPTOP]** PowerShell, desde `D:\Proyectos\BecaNexo`. Primero se genera la copia filtrada, con Docker Desktop iniciado:
@@ -253,6 +305,8 @@ Pon **siempre** las tres cuentas:
 
 Los correos reales del postulante y del administrador principal no se escriben aquí porque el repositorio es público: se teclean al ejecutar el comando.
 
+**Contenedores ajenos:** si al iniciar Docker Desktop arrancan solos contenedores de otros proyectos (con `restart=always`), detenlos con `docker stop <nombre>`, sin borrarlos, **antes** de generar la copia. Así queda memoria y la máquina virtual de Docker no se reinicia a mitad (ver [copia filtrada](copia-filtrada-demo.md)). Al terminar, `docker desktop stop`.
+
 Al final el script muestra la ruta del volcado, por ejemplo `D:\Respaldos_BecaNexo\demo\demo_<fecha>.dump`, y su SHA-256. Luego se copian el volcado y su `.sha256` al servidor:
 ```powershell
 scp -i $HOME\.ssh\becanexo_demo D:\Respaldos_BecaNexo\demo\demo_<fecha>.dump D:\Respaldos_BecaNexo\demo\demo_<fecha>.dump.sha256 becanexo@<IP>:~/
@@ -267,7 +321,7 @@ rm ~/demo_<fecha>.dump ~/demo_<fecha>.dump.sha256      # ya está en la base; el
 
 El restaurador vuelve a comprobar el SHA-256 y termina mostrando `usuarios: 3 · convocatorias: <n>`.
 
-## 9. Cambiar las contraseñas de los administradores (enseguida)
+## 9. Cambiar las contraseñas de las tres cuentas (enseguida)
 
 La copia trae las contraseñas **de la base local**. Cámbialas en el servidor por otras fuertes y **distintas de las locales**, tecleándolas tú cuando se pidan: no se ven, no quedan en archivos ni en el historial.
 
@@ -280,7 +334,22 @@ docker compose -f deploy/docker-compose.yml exec app python manage.py changepass
 docker compose -f deploy/docker-compose.yml exec app python manage.py changepassword <correo del postulante>
 ```
 
-**Tras cada restauración (sección 11) hay que repetir este paso.**
+**Alternativa sin terminal interactiva: `set_password`.** `changepassword` necesita que alguien teclee la contraseña. Si el cambio lo hace un script, o una persona que opera por ti, usa `set_password` dentro del contenedor. La contraseña entra por la entrada estándar y no queda en la línea de órdenes ni en el historial; antes de aplicarla se valida con los validadores de Django:
+```sh
+read -r -s -p "Contraseña nueva: " CLAVE; echo
+printf '%s %s\n' '<correo de la cuenta>' "$CLAVE" | docker compose -f deploy/docker-compose.yml exec -T app python manage.py shell -c "
+import sys
+from django.contrib.auth.password_validation import validate_password
+from usuarios.models import Usuario
+correo, clave = sys.stdin.readline().rstrip('\n').split(' ', 1)
+u = Usuario.objects.get(email__iexact=correo)
+validate_password(clave, user=u)
+u.set_password(clave); u.save(update_fields=['password'])
+print('contraseña cambiada')"
+unset CLAVE
+```
+
+**Tras cada restauración (secciones 8 y 11) hay que repetir este paso** para las tres cuentas: la restauración devuelve las contraseñas de la base local. Si usas contraseñas elegidas por ti y guardadas en tu gestor, reaplica esas mismas.
 
 ## 10. Comprobar desde fuera
 
@@ -291,12 +360,25 @@ sh deploy/prueba-de-humo.sh https://<DOMINIO>
 
 Debe terminar con `Resultado: todo correcto`. La prueba del límite de intentos deja tu IP sin poder iniciar sesión un rato: **espera 2 minutos sin reintentar; cada intento fallido alarga el bloqueo.**
 
+El `count=11` de la línea de `/api/becas/` son **solo las vigentes**: es lo que el catálogo muestra por defecto. Con «todas» son 28 (cifras del 30/11/2026; cambian con el catálogo). Qué cuenta cada cifra:
+
+| Cifra | Qué cuenta | Qué excluye |
+|---|---|---|
+| 75 | Todas las convocatorias registradas | Nada |
+| 70 | Validadas (revisadas por el administrador) | Los 5 borradores pendientes |
+| 61 | Publicadas (`publicas()`: validadas y activas) | Las 9 validadas retiradas o pausadas |
+| 28 | Visibles en el catálogo público con «todas» | Las 33 publicadas sin entidad oferente del catálogo, salvo con `incluir_no_ecuatorianas=true` |
+| 11 | Vigentes: lo que el catálogo muestra por defecto | Las 16 cerradas y la 1 sin fecha de cierre |
+
 Después, revisión manual en el navegador, en `https://<DOMINIO>`:
 1. El candado HTTPS es válido.
 2. Inicias sesión con el postulante y con un administrador, con las contraseñas nuevas.
 3. Como postulante, abre «Para ti · IA». La primera vez tarda unos segundos, porque carga el modelo.
 4. Abre una beca y revisa la comparación con tu perfil y «Becas similares».
-5. En el inicio de sesión, «¿Olvidaste tu contraseña?», pide el correo para el postulante: debe llegar con un enlace `https://<DOMINIO>/restablecer-contrasena#...` y funcionar. Si lo usas, la contraseña cambia: anótala.
+5. **Recuperación de contraseña:**
+   - **Con Gmail configurado:** en el inicio de sesión, «¿Olvidaste tu contraseña?», pide el correo para el postulante. Debe llegar con un enlace `https://<DOMINIO>/restablecer-contrasena#...` que funcione. Si lo usas, la contraseña cambia: anótala.
+   - **Sin Gmail:** la aplicación responde igual, pero el correo no sale (queda en `/data/correo` dentro del contenedor). No hay nada que comprobar en el buzón.
+   - **La aplicación no registra los envíos correctos:** solo deja un aviso en `logs app` («No se pudo enviar el correo…») cuando falla. Sin aviso, unos segundos después de pedirlo, la única confirmación es que el correo llegue.
 6. Como administrador, entra en la gestión de convocatorias y en la de rastreo (`/gestion/rastreo`). «Iniciar rastreo» debe aparecer desactivado.
 
 > **Limitación conocida.** En el demo no se abren los documentos de origen del rastreo: los 149 registros de páginas y PDF de SIAU de la copia de ensayo. El volcado solo lleva sus datos, no los archivos, que viven en el almacén documental de la laptop. Las fichas de las convocatorias se ven completas.
@@ -331,7 +413,7 @@ Tras un reinicio del servidor, la pila vuelve sola (`restart: unless-stopped`).
 **Refresco final de datos**, antes del 10/12:
 1. **[LAPTOP]** Repite la copia filtrada (sección 8) y el `scp`.
 2. **[SERVIDOR]** Verifica el SHA-256 y ejecuta `restaurar-copia.sh`. La pila sigue en marcha y solo la aplicación se detiene unos segundos.
-3. **[SERVIDOR]** Repite la sección 9 (contraseñas) y la sección 10 (comprobación), incluidos los datos de ejemplo del perfil del postulante, al final.
+3. **[SERVIDOR]** Repite la sección 9: **reaplica las contraseñas de las tres cuentas**, porque la restauración devuelve las de la base local. Después repite la sección 10 (comprobación), incluidos los datos de ejemplo del perfil del postulante, al final.
 
 Las sesiones abiertas se cierran con cada restauración.
 
@@ -356,8 +438,10 @@ Las sesiones abiertas se cierran con cada restauración.
    docker compose -f ~/BecaNexo/deploy/docker-compose.yml down -v
    ```
 3. **Destruir el servidor** desde el panel del proveedor (Destroy/Delete), y confirmar que no queden discos, IP reservadas ni copias que sigan facturando.
-4. **Revocar la contraseña de aplicación** «BecaNexo demo VPS» en https://myaccount.google.com/apppasswords.
-5. **Eliminar el registro DNS**, si creaste uno. Con `sslip.io` no hay nada que borrar.
+4. **Contraseña de aplicación de Gmail**, según la opción de la sección 6:
+   - si creaste una **solo para el demo**, revoca «BecaNexo demo VPS» en https://myaccount.google.com/apppasswords;
+   - si usaste **la misma que la app local**, **no la revoques**: la app local se quedaría sin correo. Su copia en el `deploy/.env` del servidor desaparece al destruirlo.
+5. **Eliminar el registro DNS**, si creaste uno. Con DuckDNS, borra el subdominio en https://www.duckdns.org, para que no apunte a una IP que el proveedor reasignará. Con `sslip.io` no hay nada que borrar.
 6. **(Opcional)** Borrar la clave SSH `becanexo_demo` de la laptop y del panel del proveedor.
 
 ## 13. Si algo falla
@@ -370,6 +454,8 @@ Las sesiones abiertas se cierran con cada restauración.
 | **El modelo no carga por AVX2** | `logs app` dice «Este procesador no tiene AVX2» | El servidor no sirve para el modelo: crea otro con una CPU x86-64 que tenga AVX2 (comprueba con `grep avx2 /proc/cpuinfo`). |
 | **Huellas del modelo distintas** | `logs app` dice «La huella SHA-256 ... no coincide» | Borra solo el volumen del modelo y vuelve a arrancar: `docker compose -f deploy/docker-compose.yml down`, luego `docker volume rm becanexo-demo_modelo` y `up -d`. |
 | **La restauración falla** | La salida de `restaurar-copia.sh` | Si el SHA-256 no coincide, vuelve a copiar el volcado con `scp`. Si falla `pg_restore`, la aplicación queda detenida: revisa el error, corrígelo y repite. |
-| **No llegan los correos de recuperación** | `logs app` | Revisa `GMAIL_SMTP_USER` y `GMAIL_APP_PASSWORD`, sin espacios, y que `DJANGO_EMAIL_FILE_PATH` esté vacía; reinicia con `up -d`. Si la contraseña de aplicación se revocó, crea otra. |
+| **No llegan los correos de recuperación** | `logs app` (solo muestra los fallos: «No se pudo enviar…») | Revisa `GMAIL_SMTP_USER` y `GMAIL_APP_PASSWORD`, sin espacios, y que `DJANGO_EMAIL_FILE_PATH` esté **vacía**, porque si tiene valor gana sobre Gmail. Recrea con `up -d app`. Comprueba la salida por el 587: `timeout 10 bash -c '</dev/tcp/smtp.gmail.com/587'`. Si la contraseña de aplicación se revocó, crea otra. |
+| **`apt update` se queda colgado** | `ps` muestra `apt-get update` y `methods/http` durante minutos | Canonical no responde desde el servidor: detén el proceso, usa el espejo de Vultr para `noble-security` (nota de la sección 3) y repite con `-o Acquire::http::Timeout=20 -o Acquire::Retries=1`. |
+| **El SSH sigue aceptando contraseña** | `sudo sshd -T \| grep passwordauthentication` dice `yes` | El archivo propio se llama `99-…` y `50-cloud-init.conf` se lee antes. Renómbralo a `01-becanexo.conf` y recarga con `sudo systemctl reload ssh`. |
 
 **Si el demo en la nube no funciona el día de la sustentación**, se usa el plan principal: la ejecución local en la laptop.

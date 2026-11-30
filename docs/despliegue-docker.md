@@ -67,7 +67,7 @@ Caddy obtiene y renueva el certificado.
 | Proxy | `BECANEXO_SITE_ADDRESS`, `WEB_PUERTO_HTTP`, `WEB_PUERTO_HTTPS`, `DJANGO_ADMIN_HABILITADO` | `:80`, `127.0.0.1:8080`, `127.0.0.1:8443`, `false` | dominio, `80`, `443`, `false` |
 | Django | `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `BECANEXO_PUBLIC_BASE_URL` | `False`, propia, `127.0.0.1,localhost`, `http://127.0.0.1:8080` | `False`, propia, dominio, `https://<dominio>` |
 | Proxy de confianza | `DJANGO_BEHIND_PROXY`, `DJANGO_NUM_PROXIES` | `True`, `1` | `True`, `1` |
-| HTTPS | `DJANGO_SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `DJANGO_SECURE_HSTS_*` | desactivadas (HTTP) | activadas; HSTS 3600 al principio |
+| HTTPS | `DJANGO_SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `DJANGO_SECURE_HSTS_*` | desactivadas (HTTP) | activadas; HSTS 3600 al principio (la cabecera la pone Django, así que solo sale en las respuestas de `/api/`; las páginas que sirve Caddy no la llevan) |
 | Operación | `RASTREO_WEB_LANZAMIENTO_HABILITADO`, `AVISOS_CORREO_HABILITADOS` | `False`, `False` | `False`, `False` |
 | Base | `DB_NAME`, `DB_USER`, `DB_PASSWORD` (`DB_HOST=db` lo fija Compose) | propia | propia y larga |
 | Correo | `GMAIL_SMTP_USER`, `GMAIL_APP_PASSWORD`, `DJANGO_EMAIL_FILE_PATH` | vacías y `/data/correo` | opcionales |
