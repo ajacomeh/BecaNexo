@@ -94,6 +94,47 @@ npm.cmd run dev
 
 Abre `http://127.0.0.1:5173/`. Usa el mismo host `127.0.0.1` en ambos servicios para conservar las cookies y CSRF. `npm.cmd` evita depender de la política de ejecución de `npm.ps1` en PowerShell.
 
+## Restaurar el proyecto desde cero
+
+Para levantar BecaNexo en otro equipo con el catálogo publicado (95 convocatorias, con fecha de corte 11/12/2026), sin ninguna cuenta ni dato personal:
+
+1. **Dependencias:** Python 3.13, PostgreSQL 16 (con `psql` en el `PATH`) y Node.js 24.
+2. **Base y usuario PostgreSQL locales:** crea una base vacía y un usuario propietario con una contraseña propia. Los pasos están en el apartado 2.1 de las [instrucciones de instalación](docs/INSTRUCCIONES_INSTALACION.md).
+3. **Entorno de Python y configuración:**
+
+   ```powershell
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+   Copy-Item backend\.env.example backend\.env
+   ```
+
+   Rellena `backend\.env` **solo en tu equipo**:
+   - una `DJANGO_SECRET_KEY` propia;
+   - la conexión PostgreSQL del paso 2;
+   - una carpeta existente para `RASTREO_STORAGE_ROOT`.
+
+   No subas ese archivo.
+4. **Esquema y catálogo:** sigue el [LEEME del catálogo](backend/convocatorias/fixtures/LEEME.md). En resumen:
+
+   ```powershell
+   .\.venv\Scripts\python.exe backend\manage.py migrate --noinput
+   .\.venv\Scripts\python.exe backend\manage.py loaddata catalogo_becanexo_20261211
+   .\.venv\Scripts\python.exe backend\manage.py sqlsequencereset perfiles convocatorias | .\.venv\Scripts\python.exe backend\manage.py dbshell
+   ```
+
+   No ejecutes `cargar_catalogos` ni `cargar_catalogos_convocatorias` antes de `loaddata`, porque el fixture ya los incluye.
+5. **Modelo semántico y vectores:**
+
+   ```powershell
+   .\.venv\Scripts\python.exe backend\scripts\download_semantic_model.py
+   .\.venv\Scripts\python.exe backend\manage.py calcular_vectores_convocatorias
+   ```
+
+6. **Primer administrador:** `.\.venv\Scripts\python.exe backend\manage.py createsuperuser` (pide correo, nombre y contraseña). Los postulantes se registran desde la propia aplicación.
+7. **Arranque:** backend y frontend como en la sección anterior.
+
+El catálogo contiene textos de fuentes oficiales que **no están bajo la licencia MIT** del código. Consulta su procedencia en el LEEME. Los documentos descargados por el rastreador, la auditoría y el historial de rastreo no se publican. Para volver a rastrear, la fuente SIAU se da de alta con `rastreo configurar` ([comandos de rastreo](docs/comandos-rastreo.md)).
+
 ## Comprobaciones y demostración
 
 ```powershell
@@ -106,7 +147,7 @@ Las pruebas backend usan una base de pruebas separada; las de frontend están en
 
 El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) de GitHub Actions se ejecuta en cada pull request sobre `main`, en cada push a `main` y a mano (`workflow_dispatch`). En los pull request, el job «Detectar cambios» decide según los archivos cambiados si hacen falta el backend, el frontend o ninguno; en `main` y a mano se ejecutan siempre ambos. El detalle está en [integración continua](docs/integracion-continua.md).
 
-> **CI pausado temporalmente (27/11/2026, versión 1.1).** El workflow se desactivó con `gh workflow disable CI` para no esperar el job de Windows en cada cambio. Mientras dure, cada cambio se valida con las pruebas locales de los módulos tocados y se fusiona sin esperar el CI. Antes de crear la etiqueta `v1.1-entrega` hay que reactivarlo con `gh workflow enable CI`, ejecutarlo completo sobre `main` con `gh workflow run CI --ref main` y comprobar que termina en verde (`gh run watch`).
+> **Estado del CI:** integración continua desactivada desde el 11/12/2026, tras la defensa. La última ejecución en `main` (30/11/2026) terminó en verde. La prueba `test_demo_avances` depende de la fecha (sus becas sintéticas vencían el 30/11/2026) y fallaría hoy. Para reactivarla: `gh workflow enable CI`.
 
 - **Backend** en `windows-latest`, porque Windows es la plataforma del proyecto (el lanzador web del rastreo usa `msvcrt`). Instala PostgreSQL 16 en el runner, Python 3.13 y las dependencias, descarga el modelo ONNX fijado con `backend/scripts/download_semantic_model.py` (con caché) y ejecuta `manage.py check`, `makemigrations --check --dry-run` y `manage.py test --noinput`.
 - **Frontend** en `ubuntu-latest` con Node 24: `npm ci`, `npm run lint`, `npm test -- --maxWorkers=2` y `npm run build`.
@@ -126,7 +167,7 @@ Si el usuario local no tiene permiso para crear bases, usa una base de pruebas y
 
 **Demo con Docker:** `deploy/` empaqueta un demo temporal para un VPS Linux con Docker Compose: Caddy (HTTPS y frontend compilado), Django con gunicorn y el modelo local, y PostgreSQL 16. En el servidor no corren el rastreo ni los correos programados. Guía, variables y prueba de humo en [despliegue con Docker](docs/despliegue-docker.md). Los datos del servidor se generan con la [copia filtrada](docs/copia-filtrada-demo.md), que conserva el catálogo y solo 3 cuentas. El paso a paso está en el [manual del día del despliegue](docs/despliegue-demo-vps.md).
 
-`backend/.env`, `.venv/`, `.local-models/`, `outputs/rastreo/`, `frontend/node_modules/`, `frontend/dist/`, registros y respaldos locales están excluidos por `.gitignore`. El repositorio no contiene las cuentas, convocatorias ni documentos de la base local. La configuración Gmail y las tareas Windows son opcionales y requieren habilitación explícita; publicar una convocatoria puede generar avisos internos y, con consentimiento y compatibilidad confirmada, entregas de correo.
+`backend/.env`, `.venv/`, `.local-models/`, `outputs/rastreo/`, `frontend/node_modules/`, `frontend/dist/`, registros y respaldos locales están excluidos por `.gitignore`. El repositorio no contiene las cuentas ni los documentos de la base local. Del catálogo solo publica la exportación sin datos personales descrita en el [LEEME del catálogo](backend/convocatorias/fixtures/LEEME.md). La configuración Gmail y las tareas Windows son opcionales y requieren habilitación explícita; publicar una convocatoria puede generar avisos internos y, con consentimiento y compatibilidad confirmada, entregas de correo.
 
 El rastreo respeta la política y frecuencia de cada fuente, robots, límites HTTP, bloqueos 429/503 y `Retry-After`. El acceso público a una página o un `robots.txt` permisivo no equivalen por sí solos a autorización para capturar y conservar sus contenidos. La documentación técnica está en `docs/`, en particular [rastreo](docs/comandos-rastreo.md), [recomendación](docs/recomendacion-semantica.md) y [correo](docs/correo-gmail.md).
 
